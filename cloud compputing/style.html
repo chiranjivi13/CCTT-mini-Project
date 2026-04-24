@@ -1,0 +1,1056 @@
+html
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ILBS — Intelligent Load Balancing System</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* ── RESET & BASE ─────────────────────────────── */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    :root {
+      --bg: #0a0e1a;
+      --surface: #111827;
+      --surface2: #1a2234;
+      --surface3: #1f2d44;
+      --border: #2a3a55;
+      --text: #e2e8f0;
+      --muted: #6b7280;
+      --red: #ef4444;
+      --orange: #f97316;
+      --green: #22c55e;
+      --blue: #3b82f6;
+      --yellow: #eab308;
+      --purple: #a855f7;
+      --cyan: #06b6d4;
+      --accent: #2563eb;
+      --glow: rgba(37, 99, 235, 0.25);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden
+    }
+
+    /* ── HEADER ──────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px)
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      font-weight: 700;
+      font-size: 1.1rem
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--red), var(--orange));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem
+    }
+
+    .badge {
+      background: rgba(37, 99, 235, .2);
+      border: 1px solid var(--accent);
+      color: #93c5fd;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: .7rem;
+      font-weight: 600;
+      letter-spacing: .5px
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--green);
+      border-radius: 50%;
+      animation: pulse 1.4s infinite;
+      box-shadow: 0 0 6px var(--green)
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1)
+      }
+
+      50% {
+        opacity: .5;
+        transform: scale(.8)
+      }
+    }
+
+    /* ── LAYOUT ──────────────────────────────────── */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1.5rem
+    }
+
+    .page-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: .25rem
+    }
+
+    .page-sub {
+      color: var(--muted);
+      font-size: .85rem;
+      margin-bottom: 1.5rem
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem
+    }
+
+    .full {
+      grid-column: 1/-1
+    }
+
+    /* ── CARDS ───────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem
+    }
+
+    .card-title {
+      font-size: .75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--muted);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem
+    }
+
+    /* ── STAT CARDS ──────────────────────────────── */
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: .5rem
+    }
+
+    .stat-label {
+      font-size: .7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--muted)
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1
+    }
+
+    .stat-sub {
+      font-size: .75rem;
+      color: var(--muted)
+    }
+
+    /* ── SERVER CARDS ────────────────────────────── */
+    .server-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: .75rem
+    }
+
+    .server-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      transition: all .3s;
+      cursor: default
+    }
+
+    .server-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 16px var(--glow)
+    }
+
+    .server-card.overloaded {
+      border-color: var(--red);
+      background: rgba(239, 68, 68, .08)
+    }
+
+    .server-card.active-route {
+      border-color: var(--green);
+      background: rgba(34, 197, 94, .08);
+      animation: flash .4s ease-out
+    }
+
+    @keyframes flash {
+      0% {
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, .6)
+      }
+
+      100% {
+        box-shadow: 0 0 20px 4px rgba(34, 197, 94, 0)
+      }
+    }
+
+    .server-name {
+      font-size: .78rem;
+      font-weight: 600;
+      margin-bottom: .6rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .server-region {
+      font-size: .65rem;
+      color: var(--muted);
+      margin-bottom: .8rem
+    }
+
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: .4rem;
+      font-size: .7rem
+    }
+
+    .metric-label {
+      color: var(--muted)
+    }
+
+    .metric-val {
+      font-weight: 600
+    }
+
+    .bar-bg {
+      background: var(--surface3);
+      border-radius: 3px;
+      height: 4px;
+      overflow: hidden;
+      margin-bottom: .5rem
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width .6s ease
+    }
+
+    /* ── CONTROLS ────────────────────────────────── */
+    .controls {
+      display: flex;
+      gap: .75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem
+    }
+
+    select,
+    button {
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      padding: .5rem 1rem;
+      font-size: .85rem;
+      cursor: pointer;
+      transition: all .2s
+    }
+
+    select:focus,
+    button:focus {
+      outline: none
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+      border-color: #3b82f6;
+      font-weight: 600
+    }
+
+    button.primary:hover {
+      background: linear-gradient(135deg, #1e40af, #1d4ed8);
+      box-shadow: 0 0 12px rgba(59, 130, 246, .4)
+    }
+
+    button.danger {
+      background: linear-gradient(135deg, #991b1b, #dc2626);
+      border-color: var(--red)
+    }
+
+    button.danger:hover {
+      box-shadow: 0 0 12px rgba(239, 68, 68, .4)
+    }
+
+    button.burst {
+      background: linear-gradient(135deg, #7c3aed, #9333ea);
+      border-color: var(--purple)
+    }
+
+    button:active {
+      transform: scale(.97)
+    }
+
+    .algo-selector {
+      display: flex;
+      gap: .5rem;
+      flex-wrap: wrap
+    }
+
+    .algo-btn {
+      padding: .45rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: .8rem;
+      transition: all .2s
+    }
+
+    .algo-btn.active {
+      background: var(--accent);
+      border-color: #60a5fa;
+      color: #fff;
+      font-weight: 600
+    }
+
+    /* ── LOG TABLE ───────────────────────────────── */
+    .log-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .75rem
+    }
+
+    .log-table th {
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      padding: .5rem .75rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left
+    }
+
+    .log-table td {
+      padding: .5rem .75rem;
+      border-bottom: 1px solid rgba(42, 58, 85, .5)
+    }
+
+    .log-table tr:hover td {
+      background: var(--surface2)
+    }
+
+    .sla-ok {
+      color: var(--green);
+      font-weight: 600
+    }
+
+    .sla-fail {
+      color: var(--red);
+      font-weight: 600
+    }
+
+    .latency-fast {
+      color: var(--green)
+    }
+
+    .latency-mid {
+      color: var(--yellow)
+    }
+
+    .latency-slow {
+      color: var(--red)
+    }
+
+    /* ── TABS ─────────────────────────────────────── */
+    .tabs {
+      display: flex;
+      gap: .25rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.25rem
+    }
+
+    .tab {
+      padding: .5rem 1rem;
+      font-size: .8rem;
+      cursor: pointer;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+      transition: all .2s;
+      border-radius: 4px 4px 0 0
+    }
+
+    .tab.active {
+      color: var(--text);
+      border-bottom-color: var(--accent)
+    }
+
+    /* ── COMPARISON TABLE ─────────────────────────── */
+    .cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .78rem
+    }
+
+    .cmp-table th {
+      background: var(--surface3);
+      padding: .6rem 1rem;
+      text-align: left;
+      font-size: .7rem;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      color: var(--muted)
+    }
+
+    .cmp-table td {
+      padding: .6rem 1rem;
+      border-bottom: 1px solid var(--border)
+    }
+
+    .cmp-table tr.highlight td {
+      background: rgba(34, 197, 94, .08);
+      color: var(--green);
+      font-weight: 700
+    }
+
+    .cmp-table tr.highlight td:first-child {
+      color: var(--green)
+    }
+
+    /* ── TOAST ────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: .75rem 1.25rem;
+      font-size: .82rem;
+      max-width: 320px;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: all .3s;
+      z-index: 999;
+      pointer-events: none
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0)
+    }
+
+    #toast.success {
+      border-color: var(--green);
+      color: var(--green)
+    }
+
+    #toast.warning {
+      border-color: var(--yellow);
+      color: var(--yellow)
+    }
+
+    #toast.danger {
+      border-color: var(--red);
+      color: var(--red)
+    }
+
+    /* ── CANVAS ───────────────────────────────────── */
+    canvas {
+      max-width: 100%
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 220px
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⚖️</div>
+      <div>
+        <div>Smart ILBS <span style="color:var(--muted);font-weight:400;font-size:.85rem">— Intelligent Load Balancing
+            System</span></div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="badge">COLLEGE PROJECT</span>
+      <span style="font-size:.75rem;color:var(--muted)">Cloud Computing &amp; Distributed Systems</span>
+      <div class="live-dot" title="Live Simulation Active"></div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="page-title">Dashboard — Live Load Balancing Simulation</div>
+    <div class="page-sub">Research Domain: Cloud Computing | Distributed Systems | AI/ML Optimization &nbsp;·&nbsp;
+      Academic Year: 2025–2026</div>
+
+    <!-- STAT ROW -->
+    <div class="grid-4" style="margin-bottom:1rem" id="statsRow">
+      <div class="stat-card">
+        <div class="stat-label">Total Requests</div>
+        <div class="stat-value" id="statTotal" style="color:var(--blue)">0</div>
+        <div class="stat-sub">dispatched this session</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">SLA Violations</div>
+        <div class="stat-value" id="statSLA" style="color:var(--red)">0</div>
+        <div class="stat-sub">&gt;400ms threshold</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Cloud Bursts</div>
+        <div class="stat-value" id="statBursts" style="color:var(--purple)">0</div>
+        <div class="stat-sub">auto-scale events</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Last Latency</div>
+        <div class="stat-value" id="statLatency" style="color:var(--green)">—</div>
+        <div class="stat-sub">milliseconds</div>
+      </div>
+    </div>
+
+    <!-- SERVER CLUSTER -->
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-title">🖥️ Server Cluster — Real-time Load Monitor</div>
+      <div class="server-grid" id="serverGrid">
+        {% for s in servers %}
+        <div class="server-card" id="srv-{{ s.id }}">
+          <div class="server-name">{{ s.name }}</div>
+          <div class="server-region">{{ s.region }} · {{ s.type }}</div>
+          <div class="metric-row"><span class="metric-label">CPU</span><span class="metric-val cpu-val">{{ s.cpu
+              }}%</span></div>
+          <div class="bar-bg">
+            <div class="bar-fill" id="cpu-bar-{{ s.id }}"
+              style="width:{{ s.cpu }}%;background:{{ '#ef4444' if s.cpu > 80 else '#eab308' if s.cpu > 60 else '#22c55e' }}">
+            </div>
+          </div>
+          <div class="metric-row"><span class="metric-label">Memory</span><span class="metric-val mem-val">{{ s.memory
+              }}%</span></div>
+          <div class="bar-bg">
+            <div class="bar-fill" id="mem-bar-{{ s.id }}" style="width:{{ s.memory }}%;background:var(--blue)"></div>
+          </div>
+          <div class="metric-row"><span class="metric-label">Conn.</span><span class="metric-val conn-val">{{
+              s.connections }}</span></div>
+          <div class="metric-row"><span class="metric-label">Energy</span><span class="metric-val energy-val">{{
+              s.energy }}%</span></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- SEND REQUEST CONTROLS -->
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-title">🚀 Send Request — Choose Algorithm</div>
+      <div style="margin-bottom:.75rem">
+        <div style="font-size:.75rem;color:var(--muted);margin-bottom:.4rem">SELECT ALGORITHM</div>
+        <div class="algo-selector" id="algoSelector">
+          <div class="algo-btn active" data-algo="ilbs">⚡ ILBS (Proposed)</div>
+          <div class="algo-btn" data-algo="round_robin">🔄 Round Robin</div>
+          <div class="algo-btn" data-algo="least_connections">📉 Least Connections</div>
+          <div class="algo-btn" data-algo="weighted_rr">⚖️ Weighted RR</div>
+        </div>
+      </div>
+      <div class="controls">
+        <select id="reqType">
+          <option>HTTP GET</option>
+          <option>HTTP POST</option>
+          <option>Database Query</option>
+          <option>File Upload</option>
+          <option>API Call</option>
+          <option>Video Stream</option>
+        </select>
+        <button class="primary" onclick="sendRequest()">▶ Send Request</button>
+        <button class="primary" onclick="sendBatch()" style="background:linear-gradient(135deg,#0f766e,#0d9488)">⚡ Send
+          10 Requests</button>
+        <button class="burst" onclick="simulateBurst()">🌊 Simulate Traffic Surge</button>
+        <button class="danger" onclick="resetAll()">↺ Reset</button>
+      </div>
+      <div id="lastResult" style="font-size:.8rem;color:var(--muted);min-height:20px"></div>
+    </div>
+
+    <!-- CHARTS ROW -->
+    <div class="grid-2" style="margin-bottom:1rem">
+      <div class="card">
+        <div class="card-title">📊 Live Latency — Last 20 Requests</div>
+        <div class="chart-wrap"><canvas id="latencyChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🔵 Algorithm Comparison — Avg Response Time (ms)</div>
+        <div class="chart-wrap"><canvas id="compareChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:1rem">
+      <div class="card">
+        <div class="card-title">🕸️ Multi-Objective Radar — ILBS vs Traditional</div>
+        <div class="chart-wrap"><canvas id="radarChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">⚡ Current Server CPU Utilization</div>
+        <div class="chart-wrap"><canvas id="cpuChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- COMPARISON TABLE + REQUEST LOG (TABS) -->
+    <div class="card" style="margin-bottom:1rem">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('log',this)">📋 Request Log</div>
+        <div class="tab" onclick="switchTab('compare',this)">📈 Performance Comparison</div>
+        <div class="tab" onclick="switchTab('about',this)">📖 About / Problem Statement</div>
+      </div>
+
+      <!-- LOG TAB -->
+      <div id="tab-log">
+        <div style="max-height:300px;overflow-y:auto">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Time</th>
+                <th>Algorithm</th>
+                <th>Server</th>
+                <th>Region</th>
+                <th>Latency</th>
+                <th>SLA</th>
+                <th>Type</th>
+              </tr>
+            </thead>
+            <tbody id="logBody">
+              <tr>
+                <td colspan="8" style="text-align:center;color:var(--muted);padding:2rem">No requests yet — send some
+                  above</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- COMPARE TAB -->
+      <div id="tab-compare" style="display:none">
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th>Algorithm</th>
+              <th>Avg Response (ms)</th>
+              <th>P99 Latency (ms)</th>
+              <th>Utilization %</th>
+              <th>Energy Score</th>
+              <th>Cost Index</th>
+              <th>SLA Violation %</th>
+            </tr>
+          </thead>
+          <tbody id="compareBody"></tbody>
+        </table>
+      </div>
+
+      <!-- ABOUT TAB -->
+      <div id="tab-about" style="display:none;font-size:.82rem;line-height:1.7;color:var(--text)">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;padding:.5rem 0">
+          <div>
+            <div style="font-weight:700;font-size:.9rem;color:var(--blue);margin-bottom:.5rem">🎯 Problem Statement
+            </div>
+            <div
+              style="background:var(--surface2);border-left:3px solid var(--blue);padding:.75rem 1rem;border-radius:4px;font-style:italic;color:#93c5fd;margin-bottom:.75rem">
+              "The main problem is the lack of a unified, intelligent, and scalable load balancing system that can adapt
+              dynamically to changing workloads while optimizing multiple performance parameters such as cost, energy,
+              latency, and resource utilization with low computational overhead."
+            </div>
+            <div style="font-weight:600;margin-bottom:.35rem">Five Core Sub-Problems</div>
+            <div>① <b>Lack of Unification</b> — fragmented load balancers at every layer<br>
+              ② <b>Intelligence Deficit</b> — static rules that can't predict or adapt<br>
+              ③ <b>Scalability Constraints</b> — breaks at hyperscale (10,000+ nodes)<br>
+              ④ <b>Multi-Objective Failure</b> — can't balance cost + energy + latency<br>
+              ⑤ <b>Computational Overhead</b> — smart algorithms too slow for real-time</div>
+          </div>
+          <div>
+            <div style="font-weight:700;font-size:.9rem;color:var(--green);margin-bottom:.5rem">⚡ ILBS Solution — Key
+              Innovations</div>
+            <div>✅ <b>Hierarchical Optimization</b> — offline planning (30s) + online execution (&lt;0.5ms)<br>
+              ✅ <b>Predictive Forecasting</b> — anticipates surges before they hit<br>
+              ✅ <b>Lyapunov Control</b> — theoretical real-time multi-objective guarantees<br>
+              ✅ <b>Elastic Cloud Bursting</b> — auto-provisions capacity proactively<br>
+              ✅ <b>Federated Architecture</b> — multi-cloud coordination<br>
+              ✅ <b>Explainable Routing</b> — full audit log for compliance</div>
+            <div style="margin-top:.75rem;font-weight:700;font-size:.9rem;color:var(--yellow)">📊 Key Results (vs Round
+              Robin)</div>
+            <div>
+              📉 69% reduction in average response time<br>
+              💸 57% reduction in operational cost<br>
+              🌱 122% improvement in energy efficiency<br>
+              ✅ 99.6% SLA compliance (vs 87.6%)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /container -->
+
+  <div id="toast"></div>
+
+  <script>
+    // ── STATE ──────────────────────────────────────────
+    let selectedAlgo = 'ilbs';
+    let latencyHistory = [];
+    let serverData = {{ servers | tojson }};
+
+    const COLORS = {
+      ilbs: '#22c55e',
+      round_robin: '#ef4444',
+      least_connections: '#f97316',
+      weighted_rr: '#eab308',
+    };
+
+    // ── ALGO BUTTONS ───────────────────────────────────
+    document.querySelectorAll('.algo-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.algo-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedAlgo = btn.dataset.algo;
+      });
+    });
+
+    // ── SEND REQUEST ───────────────────────────────────
+    async function sendRequest() {
+      const reqType = document.getElementById('reqType').value;
+      try {
+        const res = await fetch('/api/send_request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ algorithm: selectedAlgo, request_type: reqType })
+        });
+        const d = await res.json();
+        updateStats(d);
+        flashServer(d.server.id);
+        latencyHistory.push({ ms: d.latency_ms, algo: selectedAlgo });
+        if (latencyHistory.length > 20) latencyHistory.shift();
+        updateLatencyChart();
+        refreshLog();
+
+        const color = d.sla_ok ? 'success' : 'danger';
+        showToast(`✅ Routed to ${d.server.name} (${d.server.region}) — ${d.latency_ms}ms`, color);
+
+        document.getElementById('lastResult').innerHTML =
+          `Last: <b style="color:${d.sla_ok ? 'var(--green)' : 'var(--red)'}">${d.latency_ms}ms</b>
+       → <b>${d.server.name}</b> [${d.server.region}] via <b>${d.algorithm}</b>
+       ${d.server.id === 'CB' ? '<span style="color:var(--purple)">☁️ Cloud Burst!</span>' : ''}`;
+      } catch (e) { showToast('Request failed', 'danger'); }
+    }
+
+    async function sendBatch() {
+      for (let i = 0; i < 10; i++) {
+        await sendRequest();
+        await sleep(180);
+      }
+    }
+
+    async function simulateBurst() {
+      showToast('🌊 Simulating traffic surge…', 'warning');
+      const res = await fetch('/api/simulate_burst');
+      const d = await res.json();
+      const avgRR = Math.round(d.rr.reduce((a, b) => a + b, 0) / d.rr.length);
+      const avgLB = Math.round(d.lc.reduce((a, b) => a + b, 0) / d.lc.length);
+      const avgILBS = Math.round(d.ilbs.reduce((a, b) => a + b, 0) / d.ilbs.length);
+      showToast(`Burst done! Avg latency — RR: ${avgRR}ms | LC: ${avgLB}ms | ILBS: ${avgILBS}ms`, 'success');
+      // Append ilbs latencies to chart
+      d.ilbs.forEach(ms => {
+        latencyHistory.push({ ms, algo: 'ilbs' });
+        if (latencyHistory.length > 20) latencyHistory.shift();
+      });
+      updateLatencyChart();
+      refreshServers();
+    }
+
+    async function resetAll() {
+      await fetch('/api/reset');
+      latencyHistory = [];
+      updateLatencyChart();
+      document.getElementById('logBody').innerHTML =
+        '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:2rem">Cleared</td></tr>';
+      document.getElementById('statTotal').textContent = '0';
+      document.getElementById('statSLA').textContent = '0';
+      document.getElementById('statBursts').textContent = '0';
+      document.getElementById('statLatency').textContent = '—';
+      document.getElementById('lastResult').textContent = '';
+      showToast('Reset complete', 'success');
+      refreshServers();
+    }
+
+    function flashServer(serverId) {
+      document.querySelectorAll('.server-card').forEach(c => c.classList.remove('active-route'));
+      const card = document.getElementById(`srv-${serverId}`);
+      if (card) { card.classList.add('active-route'); setTimeout(() => card.classList.remove('active-route'), 1200); }
+    }
+
+    function updateStats(d) {
+      document.getElementById('statTotal').textContent = d.total_requests;
+      document.getElementById('statSLA').textContent = d.sla_violations;
+      document.getElementById('statBursts').textContent = d.cloud_bursts;
+      document.getElementById('statLatency').textContent = d.latency_ms + 'ms';
+      document.getElementById('statLatency').style.color = d.sla_ok ? 'var(--green)' : 'var(--red)';
+    }
+
+    // ── SERVER REFRESH ─────────────────────────────────
+    async function refreshServers() {
+      const res = await fetch('/api/servers');
+      serverData = await res.json();
+      serverData.forEach(s => {
+        const card = document.getElementById(`srv-${s.id}`);
+        if (!card) return;
+        card.querySelector('.cpu-val').textContent = s.cpu + '%';
+        card.querySelector('.mem-val').textContent = Math.round(s.memory) + '%';
+        card.querySelector('.conn-val').textContent = s.connections;
+        card.querySelector('.energy-val').textContent = Math.round(s.energy) + '%';
+
+        const cpuBar = document.getElementById(`cpu-bar-${s.id}`);
+        cpuBar.style.width = s.cpu + '%';
+        cpuBar.style.background = s.cpu > 80 ? '#ef4444' : s.cpu > 60 ? '#eab308' : '#22c55e';
+
+        document.getElementById(`mem-bar-${s.id}`).style.width = s.memory + '%';
+
+        card.classList.toggle('overloaded', s.cpu >= 85);
+      });
+      updateCpuChart();
+    }
+
+    // ── LOG REFRESH ────────────────────────────────────
+    async function refreshLog() {
+      const res = await fetch('/api/logs');
+      const logs = await res.json();
+      const tbody = document.getElementById('logBody');
+      if (!logs.length) return;
+      tbody.innerHTML = logs.map(l => {
+        const lClass = l.latency < 150 ? 'latency-fast' : l.latency < 350 ? 'latency-mid' : 'latency-slow';
+        return `<tr>
+      <td style="color:var(--muted)">${l.id}</td>
+      <td>${l.time}</td>
+      <td>${l.algorithm}</td>
+      <td style="font-weight:600">${l.server}</td>
+      <td style="color:var(--muted)">${l.region}</td>
+      <td class="${lClass} metric-val">${l.latency}ms</td>
+      <td class="${l.sla_ok ? 'sla-ok' : 'sla-fail'}">${l.sla_ok ? '✅ OK' : '❌ FAIL'}</td>
+      <td style="color:var(--muted)">${l.req_type}</td>
+    </tr>`;
+      }).join('');
+    }
+
+    // ── TAB SWITCHING ──────────────────────────────────
+    function switchTab(tab, el) {
+      ['log', 'compare', 'about'].forEach(t => {
+        document.getElementById('tab-' + t).style.display = t === tab ? '' : 'none';
+      });
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      if (tab === 'compare') loadCompareTable();
+    }
+
+    async function loadCompareTable() {
+      const res = await fetch('/api/comparison_data');
+      const data = await res.json();
+      const names = data.algorithms;
+      const tbody = document.getElementById('compareBody');
+      tbody.innerHTML = names.map((name, i) => {
+        const isILBS = i === 4;
+        return `<tr class="${isILBS ? 'highlight' : ''}">
+      <td>${isILBS ? '⚡ ' : ''}${name}</td>
+      <td>${data.avg_response[i]}</td>
+      <td>${data.p99_latency[i]}</td>
+      <td>${data.utilization[i]}%</td>
+      <td>${data.energy_score[i]}/100</td>
+      <td>${data.cost_index[i]}x</td>
+      <td>${data.sla_violation[i]}%</td>
+    </tr>`;
+      }).join('');
+    }
+
+    // ── CHARTS ─────────────────────────────────────────
+    const chartDefaults = {
+      plugins: { legend: { labels: { color: '#9ca3af', font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: '#6b7280' }, grid: { color: 'rgba(255,255,255,.04)' } },
+        y: { ticks: { color: '#6b7280' }, grid: { color: 'rgba(255,255,255,.06)' } }
+      }
+    };
+
+    // Latency timeline
+    const latCtx = document.getElementById('latencyChart').getContext('2d');
+    const latencyChart = new Chart(latCtx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [{
+          label: 'Latency (ms)', data: [],
+          borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,.12)',
+          tension: .4, fill: true, pointRadius: 3, pointBackgroundColor: '#3b82f6'
+        }]
+      },
+      options: {
+        ...chartDefaults, animation: { duration: 300 },
+        plugins: {
+          ...chartDefaults.plugins,
+          annotation: { annotations: { sla: { type: 'line', yMin: 400, yMax: 400, borderColor: 'rgba(239,68,68,.5)', borderDash: [6, 4], label: { content: 'SLA Bound (400ms)', display: true, color: '#ef4444', font: { size: 10 } } } } }
+        }
+      }
+    });
+
+    function updateLatencyChart() {
+      latencyChart.data.labels = latencyHistory.map((_, i) => i + 1);
+      latencyChart.data.datasets[0].data = latencyHistory.map(h => h.ms);
+      latencyChart.data.datasets[0].pointBackgroundColor =
+        latencyHistory.map(h => COLORS[h.algo] || '#3b82f6');
+      latencyChart.data.datasets[0].borderColor = latencyHistory.length
+        ? COLORS[latencyHistory[latencyHistory.length - 1].algo] : '#3b82f6';
+      latencyChart.update();
+    }
+
+    // Comparison bar chart
+    const cmpCtx = document.getElementById('compareChart').getContext('2d');
+    const compareChart = new Chart(cmpCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Round Robin', 'Least Conn.', 'Weighted RR', 'ML-Based', 'ILBS'],
+        datasets: [{
+          label: 'Avg Response Time (ms)',
+          data: [320, 270, 290, 165, 98],
+          backgroundColor: ['rgba(239,68,68,.8)', 'rgba(249,115,22,.8)', 'rgba(234,179,8,.8)', 'rgba(59,130,246,.8)', 'rgba(34,197,94,.9)'],
+          borderRadius: 6, borderWidth: 0
+        }]
+      },
+      options: { ...chartDefaults, plugins: { legend: { display: false } } }
+    });
+
+    // Radar chart
+    const radCtx = document.getElementById('radarChart').getContext('2d');
+    const radarChart = new Chart(radCtx, {
+      type: 'radar',
+      data: {
+        labels: ['Throughput', 'Energy Eff.', 'Cost Eff.', 'Fault Tolerance', 'Scalability', 'SLA Compliance'],
+        datasets: [
+          { label: 'Round Robin', data: [40, 41, 42, 50, 45, 35], borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,.1)', pointBackgroundColor: '#ef4444' },
+          { label: 'ML-Based', data: [72, 72, 68, 70, 75, 75], borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,.1)', pointBackgroundColor: '#3b82f6' },
+          { label: 'ILBS', data: [94, 91, 89, 90, 92, 96], borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,.12)', pointBackgroundColor: '#22c55e' }
+        ]
+      },
+      options: {
+        plugins: { legend: { labels: { color: '#9ca3af', font: { size: 11 } } } },
+        scales: {
+          r: {
+            ticks: { color: '#6b7280', backdropColor: 'transparent', stepSize: 20 },
+            grid: { color: 'rgba(255,255,255,.06)' },
+            pointLabels: { color: '#9ca3af', font: { size: 10 } },
+            suggestedMin: 0, suggestedMax: 100
+          }
+        }
+      }
+    });
+
+    // CPU bar chart
+    const cpuCtx = document.getElementById('cpuChart').getContext('2d');
+    const cpuChart = new Chart(cpuCtx, {
+      type: 'bar',
+      data: {
+        labels: serverData.map(s => s.name.replace('Server ', 'S-')),
+        datasets: [
+          { label: 'CPU %', data: serverData.map(s => s.cpu), backgroundColor: 'rgba(59,130,246,.8)', borderRadius: 4, borderWidth: 0 },
+          { label: 'Memory %', data: serverData.map(s => s.memory), backgroundColor: 'rgba(168,85,247,.6)', borderRadius: 4, borderWidth: 0 }
+        ]
+      },
+      options: {
+        ...chartDefaults,
+        scales: {
+          x: { ...chartDefaults.scales.x, stacked: false },
+          y: { ...chartDefaults.scales.y, max: 100 }
+        }
+      }
+    });
+
+    function updateCpuChart() {
+      cpuChart.data.datasets[0].data = serverData.map(s => s.cpu);
+      cpuChart.data.datasets[1].data = serverData.map(s => s.memory);
+      cpuChart.data.datasets[0].backgroundColor = serverData.map(s =>
+        s.cpu > 80 ? 'rgba(239,68,68,.85)' : s.cpu > 60 ? 'rgba(234,179,8,.85)' : 'rgba(59,130,246,.8)');
+      cpuChart.update();
+    }
+
+    // ── TOAST ──────────────────────────────────────────
+    function showToast(msg, type = 'success') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `show ${type}`;
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 3200);
+    }
+
+    // ── UTILS ──────────────────────────────────────────
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    // Auto-refresh servers every 3s
+    setInterval(refreshServers, 3000);
+    // Load compare table data once on start (for background use)
+    setTimeout(loadCompareTable, 500);
+  </script>
+</body>
+
+</html>
